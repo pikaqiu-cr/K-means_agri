@@ -319,117 +319,7 @@ class AgriculturalSystem:
 
         return stats
 
-    def visualize_ascii(self, width: int = 80, height: int = 40) -> str:
-        """
-        生成ASCII艺术预览
-        width: 输出宽度（字符）
-        height: 输出高度（字符）
-        """
-        # 创建字符画布
-        canvas = [['·' for _ in range(width)] for _ in range(height)]
 
-        # 坐标映射：将世界坐标映射到画布坐标
-        def map_x(x):
-            return int((x / self.width) * (width - 1))
-
-        def map_z(z):
-            return int((z / self.height) * (height - 1))
-
-        # 绘制农田（F）
-        for farm in self.farms:
-            cx, cz = farm.center
-            canvas_x = map_x(cx)
-            canvas_z = map_z(cz)
-            if 0 <= canvas_x < width and 0 <= canvas_z < height:
-                canvas[canvas_z][canvas_x] = 'F'
-
-        # 绘制枢纽（H）
-        for hub in self.hubs:
-            cx, cz = hub.center
-            canvas_x = map_x(cx)
-            canvas_z = map_z(cz)
-            if 0 <= canvas_x < width and 0 <= canvas_z < height:
-                canvas[canvas_z][canvas_x] = 'H'
-
-            # 绘制枢纽区域
-            for dx in range(-1, 2):
-                for dz in range(-1, 2):
-                    x = hub.x + dx + 0.5
-                    z = hub.z + dz + 0.5
-                    canvas_x = map_x(x)
-                    canvas_z = map_z(z)
-                    if 0 <= canvas_x < width and 0 <= canvas_z < height:
-                        canvas[canvas_z][canvas_x] = 'H'
-
-
-        # 转换为字符串
-        lines = [''.join(row) for row in canvas]
-        return '\n'.join(lines)
-
-    def visualize_kmeans_iterations(self, history: List[np.ndarray], max_iterations: int = 3,
-                                    width: int = 80, height: int = 40) -> str:
-        """
-        可视化K-means迭代过程
-        history: 迭代历史记录列表，每个元素是中心点数组
-        max_iterations: 最多显示的迭代次数
-        width: 输出宽度（字符）
-        height: 输出高度（字符）
-        返回：包含多个迭代可视化的字符串
-        """
-        if not history:
-            return "没有迭代历史记录"
-
-        # 限制显示的迭代次数
-        display_history = history[:max_iterations]
-
-        result_parts = []
-
-        for iter_num, centers in enumerate(display_history):
-            # 创建字符画布
-            canvas = [['·' for _ in range(width)] for _ in range(height)]
-
-            # 坐标映射：将世界坐标映射到画布坐标
-            def map_x(x):
-                return int((x / self.width) * (width - 1))
-
-            def map_z(z):
-                return int((z / self.height) * (height - 1))
-
-            # 绘制农田（F）
-            for farm in self.farms:
-                cx, cz = farm.center
-                canvas_x = map_x(cx)
-                canvas_z = map_z(cz)
-                if 0 <= canvas_x < width and 0 <= canvas_z < height:
-                    canvas[canvas_z][canvas_x] = 'F'
-
-            # 绘制聚类中心（使用数字1,2,3...表示不同簇）
-            for i, center in enumerate(centers):
-                cx, cz = center
-                canvas_x = map_x(cx)
-                canvas_z = map_z(cz)
-                if 0 <= canvas_x < width and 0 <= canvas_z < height:
-                    # 使用数字1-9表示簇，超过9用字母
-                    if i < 9:
-                        char = str(i + 1)
-                    else:
-                        char = chr(ord('A') + i - 9)
-                    canvas[canvas_z][canvas_x] = char
-
-            # 转换为字符串
-            lines = [''.join(row) for row in canvas]
-            title = f"迭代 {iter_num + 1} (共{len(history)}次)"
-            if iter_num == 0:
-                title += " (初始中心)"
-            elif iter_num == len(history) - 1:
-                title += " (最终中心)"
-
-            result_parts.append(title)
-            result_parts.append(''.join(['='] * len(title)))
-            result_parts.append('\n'.join(lines))
-            result_parts.append('')  # 空行分隔
-
-        return '\n'.join(result_parts)
 
     async def _build_iteration_hub(self, level, hub_x: int, hub_z: int,
                                  roof_block: str,
@@ -620,10 +510,6 @@ async def demo():
     hubs, history = system.optimize_hubs(k=3, return_history=True)
     print(f"优化了 {len(hubs)} 个枢纽位置")
 
-    # 显示K-means迭代过程（最多3次迭代）
-    print("\n=== K-means迭代过程可视化 ===")
-    kmeans_visualization = system.visualize_kmeans_iterations(history, max_iterations=3)
-    print(kmeans_visualization)
 
 
     # 显示统计信息
@@ -634,9 +520,6 @@ async def demo():
     print(f"  簇大小: {stats['cluster_sizes']}")
     print(f"  农田到枢纽总距离: {stats['total_farm_hub_distance']:.2f}")
 
-    # ASCII预览（最终结果）
-    print("\n=== 最终系统布局预览 ===")
-    print(system.visualize_ascii())
 
     # 可选：连接到Minecraft并构建
     connect_mc = input("\n是否连接到Minecraft并构建？(y/n): ")
